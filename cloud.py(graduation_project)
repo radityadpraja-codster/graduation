@@ -1,0 +1,41 @@
+import discord
+from discord.ext import commands
+from model import get_class
+
+DISCORD_TOKEN = "dc_token"
+
+intents = discord.Intents.default()
+intents.message_content = True
+
+bot = commands.Bot(command_prefix="$", intents=intents)
+
+@bot.event
+async def on_ready():
+    print(f"Logged in as {bot.user}")
+
+@bot.command()
+async def klas(ctx):
+    if ctx.message.attachments:
+        for attachment in ctx.message.attachments:
+            file_name = attachment.filename
+            await attachment.save(f"./CV/{file_name}")
+            
+            class_name, confidence_score = get_class(
+                model_path="keras_model.h5", 
+                labels_path="labels.txt", 
+                image_path=f"./CV/{file_name}"
+            )
+            
+            class_name = class_name.strip()
+            percentage = round(confidence_score * 100, 2)
+
+            if percentage >= 80:
+                await ctx.send(f"Saya yakin {percentage}% ini adalah {class_name}")
+            elif percentage >= 50:
+                await ctx.send(f"Kemungkinan ini {class_name} ({percentage}%), tapi saya kurang yakin.")
+            else:
+                await ctx.send(f"Maaf, gambar tidak jelas (hanya {percentage}%). Tolong coba lagi dengan gambar yang lebih jelas.")
+    else:
+        await ctx.send("Anda lupa mengunggah gambar :(")
+
+bot.run("dc_token")
